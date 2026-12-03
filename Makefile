@@ -1,3 +1,5 @@
+all:	up test down
+	
 up:
 	docker compose up -d
 
