@@ -9,6 +9,7 @@ pub struct Tool {
 }
 
 pub fn list_tools() -> Vec<Tool> {
+    println!("DEBUG: Generating tool list");
     vec![
         Tool {
             name: "get_municipality_info".to_string(),
@@ -47,6 +48,8 @@ pub fn list_tools() -> Vec<Tool> {
 }
 
 pub async fn handle_tool_call(name: &str, args: serde_json::Value) -> Result<serde_json::Value, String> {
+    println!("DEBUG: Tool execution entry point - Name: {}, Args: {}", name, args);
+    
     match name {
         "get_municipality_info" | "get_influencers" | "get_marketing_strategy" => {
             let _town_name = args["town_name"].as_str().ok_or("Missing town_name")?;
@@ -81,3 +84,4 @@ pub async fn handle_tool_call(name: &str, args: serde_json::Value) -> Result<ser
         _ => Err(format!("Tool {} not found", name)),
     }
 }
+

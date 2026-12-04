@@ -29,9 +29,11 @@ async fn main() {
         .layer(cors);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], 3000));
-    println!("Server running with full MCP support on http://localhost:3000");
+    println!("DEBUG: Starting MCP Server on http://{}", addr);
     
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    println!("DEBUG: Listener bound successfully.");
+
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await
@@ -39,21 +41,20 @@ async fn main() {
 }
 
 async fn list_mcp_tools() -> Json<Vec<mcp_tools::Tool>> {
+    println!("DEBUG: Received request for /mcp/tools");
     Json(mcp_tools::list_tools())
 }
 
 async fn mcp_sse_handler() -> Sse<impl Stream<Item = Result<Event, std::convert::Infallible>>> {
-    let (tx, rx) = tokio::sync::mpsc::channel(1);
-
-    let _ = tx.send(Event::default().data(serde_json::json!({"status": "connected"}).to_string())).await;
+    println!("DEBUG: New SSE connection established at /mcp/sse");
+    let (tx, rx) = tokio::sync::mpsc::channel(32);
 
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(std::time::Duration::from_secs(20));
         loop {
             interval.tick().await;
-            if tx.send(Event::default().data(serde_json::json!({"status": "ping"}).to_string())).await.is_err() {
-                break; 
-            }
+            println!("DEBUG: Sending SSE keep-alive");
+            let _ = tx.send(Event::default().data("\"keep_alive\"".to_string())).await;
         }
     });
 
@@ -61,6 +62,7 @@ async fn mcp_sse_handler() -> Sse<impl Stream<Item = Result<Event, std::convert:
 }
 
 async fn get_ridgewood() -> Json<Municipality> {
+    println!("DEBUG: Received request for /towns/ridgewood");
     let data = Municipality::get_ridgewood_data();
     Json(data)
 }
@@ -82,7 +84,8 @@ async fn shutdown_signal() {
     let terminate = std::future::pending::<()>();
 
     tokio::select! {
-        _ = ctrl_c => println!("\nShutdown signal received (Ctrl+C)"),
-        _ = terminate => println!("\nShutdown signal received (SIGTERM)"),
+        _ = ctrl_c => println!("\nDEBUG: Shutdown signal received (Ctrl+C)"),
+        _ = terminate => println!("\nDEBUG: Shutdown signal received (SIGTERM)"),
     }
 }
+
